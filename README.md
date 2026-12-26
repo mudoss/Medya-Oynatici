@@ -27,6 +27,10 @@ Windows does not let programs change the default player silently: after installi
 Requirements: 64-bit Windows 10 or 11, .NET Framework 4.5+ (already present), and a GPU driver that provides
 `vulkan-1.dll`.
 
+## Screenshot
+
+![Medya Oynatici](screenshot.png)
+
 ## Features
 
 - **Plays everything libmpv plays** — hardware-accelerated decoding, MKV/MP4/AVI/MOV/WebM/TS and more.
