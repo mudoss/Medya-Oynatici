@@ -1,0 +1,2 @@
+# Motoru belirli bir surume sabitlemek icin bu dosyanin adini engine-surum.txt yapin ve
+# icine TEK satirda mpv-winbuild-cmake surum etiketini yazin (ornek: 20261201). Sonra build\libmpv-2.dll dosyasini silip derleyin.
