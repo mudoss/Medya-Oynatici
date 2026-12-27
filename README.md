@@ -1,6 +1,6 @@
 # Medya Oynatici
 
-![Screenshot](screenshot.png)
+![Preview](screenshot.png)
 
 Medya Oynatici is a high-performance video player built on libmpv.
 
@@ -15,6 +15,12 @@ Medya Oynatici is a fast, dark-themed media player powered by libmpv that delive
 - **🚀 Hardware Acceleration**: Smooth playback for 4K/8K content.
 - **🌙 Dark UI**: Minimalist, distraction-free player interface.
 - **📁 Broad Format Support**: Plays virtually all video and audio formats.
+
+---
+
+## Screenshots / Previews
+
+![Preview](screenshot.png)
 
 ---
 
