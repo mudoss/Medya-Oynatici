@@ -1,5 +1,7 @@
 # Medya Oynatici
 
+![Screenshot](screenshot.png)
+
 Medya Oynatici is a high-performance video player built on libmpv.
 
 ## What It Is Used For
