@@ -5,6 +5,19 @@ her şeyi oynatır: H.264, HEVC/H.265, AV1, VP9, MPEG-2, VC-1 ve diğerleri; MKV
 Pencere, kontrol çubuğu, menüler ve pencereler Windows 10 ya da Windows 11 görünümünde ve **sistem vurgu renginizle** çizilir.
 Arayüz ve ekrandaki mesajlar (OSD) Windows diline göre Türkçe ya da İngilizcedir.
 
+## İndirme
+
+En son sürümü [Releases](https://github.com/mudoss/Medya-Oynatici/releases) sayfasından indirin:
+
+| Dosya | Ne işe yarar |
+|---|---|
+| `MedyaOynatici-Setup.exe` | Kurulum: Program Files'a kurar, Başlat menüsü (+ isteğe bağlı masaüstü) kısayolu, "Birlikte aç" kaydı, Ayarlar > Uygulamalar'dan kaldırma. |
+| `MedyaOynatici-Portable.exe` | Kurulum yok: tek dosya, ayarları yanındaki `MedyaOynatici-Veri` klasöründe tutar (derleme çıktısında ve eski sürümlerde bulunur). |
+
+Gereksinimler: 64 bit Windows 10 veya 11.
+
+---
+
 ## Derleme: setup ve portable exe
 
 `build.bat` dosyasına çift tıklayın. İlk seferde internet gerekir (oynatıcı motoru `libmpv-2.dll`, ~30 MB, indirilir).
