@@ -670,13 +670,8 @@ namespace VideoPlayerDark
                         "# surukleme-duraklat: yes (varsayilan) = cubugu surukleyip ararken video duraklar (goruntu yine canli degisir), birakinca devam eder;\r\n" +
                         "#              no = surukleme sirasinda video oynamaya devam eder\r\n" +
                         "#surukleme-duraklat=yes\r\n" +
-                        "# surukleme-onizleme: yes (varsayilan) = surukleme sirasinda goruntu canli degisir (fare 100 ms durunca da, MPC gibi);\r\n"+
+                        "# surukleme-onizleme: yes (varsayilan) = surukleme sirasinda goruntu canli degisir;\r\n"+
                         "#              no = surukleme sirasinda sadece cubuk hareket eder, birakinca TEK seferde o ana atlar\r\n"+
-                        "#surukleme-onizleme=yes\r\n" +
-                        "# surukleme-adim: 24 (varsayilan) = fare en az bu kadar piksel ilerleyince goruntu yenilenir; buyuk deger = daha az onizleme\r\n" +
-                        "#surukleme-adim=24\r\n" +
-                        "# surukleme-hiz: 700 (varsayilan) = fare saniyede bu kadar pikselden hizli giderken canli goruntu istenmez; 0 = hep istenir\r\n" +
-                        "#surukleme-hiz=700\r\n" +
                         "# kapak-gecikmesi: 180 (varsayilan) = yeni video gelirken eski goruntu, yeni videonun ilk karesi bildirildikten sonra kac ms daha tutulsun;\r\n" +
                         "#              dusuk deger = video daha cabuk gorunur, cok dusuk olursa video basinda siyah titreme geri gelebilir (0 = hemen)\r\n" +
                         "#kapak-gecikmesi=100\r\n" +
@@ -715,18 +710,6 @@ namespace VideoPlayerDark
                     {
                         string v = val.ToLowerInvariant();
                         openAnim = v == "fade" ? "fade" : (v == "no" || v == "hayir" || v == "0" || v == "false") ? "no" : "windows";
-                        continue;
-                    }
-                    if (name == "surukleme-hiz")   // rail pixels per second above which no live pictures are asked for while dragging
-                    {
-                        int v;
-                        if (int.TryParse(val, out v)) scrubFastPx = Math.Max(0, Math.Min(20000, v));
-                        continue;
-                    }
-                    if (name == "surukleme-adim")   // pixels of pointer movement between two live pictures while dragging
-                    {
-                        int px;
-                        if (int.TryParse(val, out px)) scrubPx = Math.Max(1, Math.Min(400, px));
                         continue;
                     }
                     if (name == "kapak-gecikmesi")   // ms the kept picture stays after the new file's first picture is reported (0 = at once)
@@ -1380,7 +1363,7 @@ namespace VideoPlayerDark
         {
             if (e.Id == MpvEventId.StartFile && music) FadeSilence();
             // a new file: a keyboard seek that was still waiting (or running) belongs to the OLD file and must not jump the new one
-            if (e.Id == MpvEventId.StartFile || e.Id == MpvEventId.EndFile) { keyWanted = double.NaN; keyShown = double.NaN; keySeekInFlight = false; }
+            if (e.Id == MpvEventId.StartFile || e.Id == MpvEventId.EndFile) { keyPending = 0; keySeekInFlight = false; }
             if (loadSeq != null && (e.Id == MpvEventId.StartFile || e.Id == MpvEventId.FileLoaded || e.Id == MpvEventId.VideoReconfig || e.Id == MpvEventId.PlaybackRestart))
             {
                 MpvPlayer.Log("load: " + e.Id + " after " + loadSeq.ElapsedMilliseconds + " ms");
@@ -1553,7 +1536,7 @@ namespace VideoPlayerDark
         //  - only ONE seek is in flight at a time; while it runs only the newest wanted position is kept, and it is
         //    sent as soon as the engine has shown the picture of the previous one.
         bool scrubPause = true;        // "surukleme-duraklat" in mpv-ayar.txt: playback is paused while dragging (the picture still follows)
-        bool scrubPreview = true;      // "surukleme-onizleme" in mpv-ayar.txt: seek while dragging (the picture changes live, like MPC)
+        bool scrubPreview = true;      // "surukleme-onizleme" in mpv-ayar.txt: seek while dragging (the picture changes live, like MPC). Off: the drag moves only the bar and the release is ONE seek, exactly like a click (no pictures in between)
         bool scrubbing;                // the pointer is really dragging (not just a click)
         bool scrubPaused;              // we paused playback for it
         int scrubIgnorePauseUntil;     // the pause / play of scrubbing must not flip the play button for a moment
@@ -1564,37 +1547,12 @@ namespace VideoPlayerDark
 
         void SendSeekCommand(double seconds)
         {
-            string[] a = { "no-osd", "seek", seconds.ToString("0.###", Inv), fastSeek ? "absolute+keyframes" : "absolute+exact" };
+            // MPC-HC: fast (keyframe) seeking only for videos of a minute or longer; shorter ones are sought exactly
+            string[] a = { "no-osd", "seek", seconds.ToString("0.###", Inv), fastSeek && bar.Duration >= 60 ? "absolute+keyframes" : "absolute+exact" };
             mpv.CommandAsync(a);
             lastSeekSent = seconds;
             seekInFlight = true;
             seekSentTick = Environment.TickCount;
-        }
-
-        int scrubFastPx = 700;       // "surukleme-hiz": above this many rail pixels per second no live pictures are asked for (0 = always)
-        long moveStamp; double moveSecs; bool fastMove;
-        /// <summary>Speed of the pointer along the rail, measured from the events themselves (no timer, nothing is waited for).</summary>
-        bool PointerTooFast(double seconds)
-        {
-            if (scrubFastPx <= 0) return false;
-            long now = System.Diagnostics.Stopwatch.GetTimestamp();
-            if (dragSeeks <= 1 || moveStamp == 0) { moveStamp = now; moveSecs = seconds; fastMove = false; return false; }   // the press itself always goes out
-            double dt = (now - moveStamp) / (double)System.Diagnostics.Stopwatch.Frequency;
-            if (dt >= 0.02)
-            {
-                double px = Math.Abs(seconds - moveSecs) / Math.Max(1.0, bar.Duration) * bar.SeekWidth;
-                fastMove = px / dt > scrubFastPx;
-                moveStamp = now; moveSecs = seconds;
-            }
-            return fastMove;
-        }
-
-        int scrubPx = 24;   // "surukleme-adim": a live picture at most every this many pixels of pointer movement
-        double DragStep()
-        {
-            // MPC-HC's rule (min(5 s, duration / 30)), and never more often than once per scrubPx pixels of the rail
-            double byPixels = bar.Duration * scrubPx / bar.SeekWidth;
-            return Math.Max(0.05, Math.Max(Math.Min(5.0, bar.Duration / 30.0), byPixels));
         }
 
         void BeginScrub()
@@ -1611,14 +1569,11 @@ namespace VideoPlayerDark
         {
             scrubbing = false;
             dragSeeks = 0;
-            moveStamp = 0; fastMove = false;
             pendingSeek = double.NaN;
-            if (scrubPaused)
-            {
-                scrubPaused = false;
-                scrubIgnorePauseUntil = Environment.TickCount + 700;
-                mpv.SetPropertyAsync("pause", "no");   // after the final seek: playback goes on from the new position
-            }
+            if (!scrubPaused) return;
+            scrubPaused = false;
+            scrubIgnorePauseUntil = Environment.TickCount + 700;
+            mpv.SetPropertyAsync("pause", "no");   // at once, as MPC-HC does
         }
 
         void OnBarSeek(double seconds, bool final)
@@ -1628,47 +1583,29 @@ namespace VideoPlayerDark
             seekTarget = seconds;
             seekHoldStart = Environment.TickCount;
 
+            // The rules of MPC-HC 2.8.7 (PlayerSeekBar.cpp). Nothing waits for the engine: every request goes out at once and the
+            // engine itself joins requests that pile up, so only the newest one is carried out.
             if (!final)
             {
                 if (!scrubPreview) return;      // option: only the release asks the video
                 dragSeeks++;
-                if (dragSeeks >= 2 && !scrubbing) BeginScrub();     // the pointer moved: it is a drag, not a click
-                // MPC's "pointer rested" request always goes to the engine; a request from a fast sweep does not (the pictures would only
-                // flash by and a seek still running at the release delays the final picture)
-                if (!bar.SeekFromRest && PointerTooFast(seconds)) return;
-                if (!double.IsNaN(lastSeekSent) && Math.Abs(lastSeekSent - seconds) < (bar.SeekFromRest ? 0.05 : DragStep())) return;
-                // one seek in flight at a time: a seek sent before the previous one has shown its picture cancels it, and with the
-                // pointer moving all the time no picture would ever appear. Only the newest wanted position is kept and it goes out the
-                // moment the engine reports the picture of the running seek (an event, not a timer).
-                if (seekInFlight && unchecked(Environment.TickCount - seekSentTick) < 400)
+                if (dragSeeks >= 2)             // the pointer moved: it is a drag
                 {
-                    pendingSeek = seconds;
-                    return;
+                    // while dragging: at least min(500 ms, duration / 30) further and 150 ms after the previous request
+                    if (!double.IsNaN(lastSeekSent) && Math.Abs(lastSeekSent - seconds) < Math.Min(0.5, bar.Duration / 30.0)) return;
+                    if (!bar.SeekFromRest && unchecked(Environment.TickCount - seekSentTick) < 150) return;
+                    if (!scrubbing) BeginScrub();   // paused from the first picture of the drag, not at the press
                 }
                 SendSeekCommand(seconds);
                 return;
             }
 
-            // One mode for dragging and for the release, so the picture shown while dragging is the very picture playback
-            // continues from (a keyframe preview followed by an exact seek showed one frame and then jumped to another).
-            // Fast mode: the nearest keyframe before the position, nothing is decoded and thrown away, like "seek to keyframe"
-            // in Media Player Classic. Otherwise exact: decodes from the keyframe up to the position.
-            // When the release is at the position already sent, it is not sent again.
-            // MPC-HC: at the release the video is asked only if the position moved at least min(250 ms, duration / 100)
-            bool same = !double.IsNaN(lastSeekSent) && Math.Abs(lastSeekSent - seconds) < Math.Min(0.25, bar.Duration / 100.0);
-            if (same && !double.IsNaN(lastSeekSent)) seekTarget = lastSeekSent;   // the video is where the rest of the pointer put it
-            bool sent = false;
-            pendingSeek = double.NaN;
-            int runningAtRelease = seekInFlight ? 1 : 0;
-            if (!same)
-            {
-                SendSeekCommand(seconds);
-                sent = true;
-            }
+            // release: ask only if the pointer is min(250 ms, duration / 100) or more away from the last request; else the
+            // picture on screen is the one playback goes on from
+            if (double.IsNaN(lastSeekSent) || Math.Abs(lastSeekSent - seconds) >= Math.Min(0.25, bar.Duration / 100.0)) SendSeekCommand(seconds);
+            else seekTarget = lastSeekSent;
             lastSeekSent = double.NaN;
             EndScrub();
-            if (sent) { seekWatch.Reset(); seekWatch.Start(); seekWatchOn = true; restartsExpected = 1 + runningAtRelease; releaseRunning = runningAtRelease; }
-            FocusVideo();
         }
 
         // timing of the last seek, written to app.log (how long from the release until the engine shows the picture again)
@@ -1871,43 +1808,41 @@ namespace VideoPlayerDark
             Osd(mpv.GetFlag("sub-visibility") ? L.T("Subtitles: on") : L.T("Subtitles: off"));
         }
 
-        // ---- keyboard seeks (arrow keys). Holding a key repeats ~30 times a second. Sending one "seek" per repeat made the engine
-        // flush and restart again and again before it had shown a picture (forward jumps are the worst: the demuxer has to read new
-        // data from the disk, backward ones are mostly still in the engine's back buffer), and every repeat also blocked this thread
-        // with three synchronous calls. Now: the presses only add up to ONE wanted position; one seek is in flight at a time and
-        // the newest wanted position goes out the moment the engine reports the picture of the running one.
-        double keyWanted = double.NaN;     // position the key presses want (NaN = nothing waiting)
-        bool keyWantedExact;
+        // ---- keyboard seeks (arrow keys). Holding a key repeats ~30 times a second; one "seek" per repeat made the engine flush and
+        // restart again and again before it had shown a picture, so the presses are collected and sent as ONE relative seek at a time.
+        // The seek is RELATIVE ("5 s from where you are"), never an absolute position worked out here: the engine knows where it is
+        // even in the middle of a seek, so a late or doubled "restart" event, a slow seek or a lost answer can only make a seek go out
+        // earlier or later, never to a wrong place (the absolute positions were worked out from the engine's old position and
+        // sometimes sent the picture back).
+        double keyPending;                 // seconds still to be sent (the sum of the presses that came while a seek ran)
+        bool keyPendingExact;
         bool keySeekInFlight;
-        double keyShown = double.NaN;      // position the bar / the text show while the keys are being pressed
+        int keySentTick;
 
         void Seek(double delta, bool exact)
         {
             if (mpv == null || !bar.HasMedia) return;
-            // the base is the position of the last key press while its seek is still running (the engine's own position is old by then)
-            bool chained = keySeekInFlight || !double.IsNaN(keyWanted);
-            double basePos = chained && !double.IsNaN(keyShown) ? keyShown : mpv.GetDouble("time-pos", bar.Position);
+            // what the bar and the text show: the position of the last key press while its seek runs, else the engine's position
+            double basePos = seekHold ? seekTarget : mpv.GetDouble("time-pos", bar.Position);
             double target = Math.Max(0, Math.Min(bar.Duration, basePos + delta));
-            keyShown = target;
-            keyWanted = target;
-            keyWantedExact = exact;
-            // the bar and the text follow the key at once
             seekHold = true; seekTarget = target; seekHoldStart = Environment.TickCount;
             bar.UpdatePosition(target);
             Osd(PlayerBar.FormatTime(target) + " / " + PlayerBar.FormatTime(bar.Duration), 1000);
-            // one seek runs at a time: while it runs, the key only moves the wanted position and the engine's "restart" of the
-            // running seek sends the newest one (no clock: nothing is resent, nothing is given up before the engine has answered)
-            if (!keySeekInFlight) FlushKeySeek();
+            keyPending += delta;
+            keyPendingExact = exact;
+            // normally one seek runs at a time and the "restart" of the running one sends the rest; a seek that has taken long (or
+            // whose answer never comes) does not hold the keys back: the engine joins relative seeks, so sending early is safe
+            if (!keySeekInFlight || unchecked(Environment.TickCount - keySentTick) > 250) FlushKeySeek();
         }
 
         void FlushKeySeek()
         {
-            if (mpv == null || double.IsNaN(keyWanted)) { if (!keySeekInFlight) keyShown = double.NaN; return; }
-            double t = keyWanted;
-            keyWanted = double.NaN;
-            mpv.CommandAsync("no-osd", "seek", t.ToString("0.###", Inv), keyWantedExact ? "absolute+exact" : "absolute+keyframes");
+            if (mpv == null || keyPending == 0) return;
+            double d = keyPending;
+            keyPending = 0;
+            mpv.CommandAsync("no-osd", "seek", d.ToString("0.###", Inv), keyPendingExact ? "relative+exact" : "relative+keyframes");
             keySeekInFlight = true;
-            seekHold = true; seekTarget = t; seekHoldStart = Environment.TickCount;
+            keySentTick = Environment.TickCount;
         }
 
         void SeekTo(double seconds)
