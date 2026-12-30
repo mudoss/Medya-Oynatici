@@ -1,133 +1,137 @@
-# Medya Oynatıcı (Windows 10 / 11)
+# Media Player (Windows 10 / 11)
 
-**libmpv** (mpv oynatıcısının motoru) üzerine kurulu, hafif, hızlı ve koyu temalı bir video oynatıcı. Codec kurmadan K-Lite'ın oynattığı
-her şeyi oynatır: H.264, HEVC/H.265, AV1, VP9, MPEG-2, VC-1 ve diğerleri; MKV, MP4, AVI, MOV, WebM, TS... Donanım hızlandırmalıdır.
-Pencere, kontrol çubuğu, menüler ve pencereler Windows 10 ya da Windows 11 görünümünde ve **sistem vurgu renginizle** çizilir.
-Arayüz ve ekrandaki mesajlar (OSD) Windows diline göre Türkçe ya da İngilizcedir.
+A light, fast, dark-themed video player built on **libmpv** (the engine of the mpv player). It plays everything K-Lite plays without installing codecs:
+H.264, HEVC/H.265, AV1, VP9, MPEG-2, VC-1 and others; MKV, MP4, AVI, MOV, WebM, TS... Hardware acceleration is supported.
+The window, control bar, menus and dialogs are drawn in the Windows 10 or Windows 11 style with **your system accent colour**.
+The interface and on-screen messages (OSD) are in Turkish or English according to the Windows language.
 
-## İndirme
+## Download
 
-En son sürümü [Releases](https://github.com/mudoss/Medya-Oynatici/releases) sayfasından indirin:
+Get the latest version from the [Releases](https://github.com/mudoss/Medya-Oynatici/releases) page:
 
-| Dosya | Ne işe yarar |
+| File | What it does |
 |---|---|
-| `MedyaOynatici-Setup.exe` | Kurulum: Program Files'a kurar, Başlat menüsü (+ isteğe bağlı masaüstü) kısayolu, "Birlikte aç" kaydı, Ayarlar > Uygulamalar'dan kaldırma. |
-| `MedyaOynatici-Portable.exe` | Kurulum yok: tek dosya, ayarları yanındaki `MedyaOynatici-Veri` klasöründe tutar (derleme çıktısında ve eski sürümlerde bulunur). |
+| `MedyaOynatici-Setup.exe` | Installer: installs to Program Files, adds Start menu (+ optional desktop) shortcut, registers for "Open with" and Default apps, uninstalls from Settings > Apps. `/S` = silent install. |
+| `MedyaOynatici-Portable.exe` | No installation: a single file that keeps its settings in a `MedyaOynatici-Veri` folder next to it (produced by the build and present in older releases). |
 
-Gereksinimler: 64 bit Windows 10 veya 11.
+Requirements: 64-bit Windows 10 or 11.
 
 ---
 
-## Derleme: setup ve portable exe
+## Build: setup and portable exe
 
-`build.bat` dosyasına çift tıklayın. İlk seferde internet gerekir (oynatıcı motoru `libmpv-2.dll`, ~30 MB, indirilir).
-Windows ile gelen C# derleyicisi kullanılır; Visual Studio gerekmez. Sonuç `dist` klasöründedir:
+Double-click `build.bat`. The first time needs internet (the player engine `libmpv-2.dll`, ~30 MB, is downloaded).
+It uses the C# compiler that ships with Windows; Visual Studio is not needed. The output is in the `dist` folder:
 
-| Dosya | Ne işe yarar |
+| File | What it does |
 |---|---|
-| `MedyaOynatici-Setup.exe` | Kurulum: Program Files'a kurar, Başlat menüsü (+ isteğe bağlı masaüstü) kısayolu, "Birlikte aç" ve "Varsayılan uygulamalar" kaydı, Ayarlar > Uygulamalar'dan kaldırma. `/S` = sessiz kurulum. |
-| `MedyaOynatici-Portable.exe` | Tek dosya, kurulum yok. Motor exe'nin içindedir; ilk açılışta yanındaki `MedyaOynatici-Veri` klasörüne çıkarılır. Ayarlar da oradaki `MedyaOynatici.ini` dosyasında tutulur. |
+| `MedyaOynatici-Setup.exe` | Installer: Program Files, Start menu (+ optional desktop) shortcut, "Open with" and "Default apps" registration, uninstall from Settings > Apps. `/S` = silent install. |
+| `MedyaOynatici-Portable.exe` | Single file, no install. The engine is inside the exe; on first start it is extracted to a `MedyaOynatici-Veri` folder next to it. Settings are kept in `MedyaOynatici.ini` there. |
 
-Windows varsayılan oynatıcıyı programların sessizce değiştirmesine izin vermez: kurulumdan sonra **Ayarlar > Uygulamalar > Varsayılan uygulamalar**
-sayfasında *Medya Oynatıcı*'yı seçin (kurulum bu sayfayı açar).
+Windows does not let programs silently change the default player: after installing, choose *Media Player* on the
+**Settings > Apps > Default apps** page (the installer opens that page).
 
-Gereksinimler: 64 bit Windows 10 veya 11, .NET Framework 4.5+ (Windows 10/11'de zaten var) ve `vulkan-1.dll` sağlayan bir ekran kartı sürücüsü.
+Requirements: 64-bit Windows 10 or 11, .NET Framework 4.5+ (already part of Windows 10/11) and a graphics driver that provides `vulkan-1.dll`.
 
-## Kısayollar
+## Shortcuts
 
-Ayarlar penceresindeki (F4) **Kısayollar** sekmesinde tüm klavye kısayolları listelenir. Bir satırı seç, **Değiştir** (tuşların yerine yenisi) ya da
-**Ekle** (bir tuş daha) ile yeni tuşa bas; Esc iptal eder. **Temizle** satırın tuşlarını siler, **Varsayılan** o satırı, **Tümünü sıfırla** hepsini
-varsayılana döndürür. Bir tuş başka bir işlemdeyse ondan alınır (pencerede yazar). Değişiklikler hemen geçerlidir; ayara `KeyMap` olarak kaydedilir.
-Harf tuşları yazılan karaktere göre eşleşir (Türkçe ğ / ü dahil her klavyede çalışır).
+The **Shortcuts** tab of the settings window (F4) lists every keyboard shortcut. Select a row and press **Change** (press new keys instead of the old ones) or
+**Add** (one more key); Esc cancels. **Clear** removes the row's keys, **Default** resets that row, **Reset all** resets everything to defaults. A key that is used by another action is taken from it (the window says so). Changes apply immediately; saved as `KeyMap`.
+Letter keys match the typed character (works on any keyboard, including Turkish ğ / ü).
 
-## Motor güncellemesi (libmpv)
+## Engine update (libmpv)
 
-Program, oynatıcı motorunu (libmpv-2.dll) **haftada bir** arka planda kontrol eder (GitHub: shinchiro/mpv-winbuild-cmake). Daha yeni sürüm varsa
-indirir ve **programın bir sonraki açılışında** kullanır (açık bir DLL değiştirilemez); indirildiğinde ekranda kısa bir mesaj çıkar.
-Güncel motor `%APPDATA%\MedyaOynatici\engine` içinde durur (portable sürümde `MedyaOynatici-Veri\engine`). Güncellenmiş motor açılışta video
-penceresini açamazsa bir sonraki açılışta silinir ve programın içindeki motora dönülür; o sürüm bir daha indirilmez.
-Kapatmak için ayar değeri `EngineAutoUpdate=0` (kurulu sürümde `HKCU\Software\MedyaOynatici`, portable sürümde `MedyaOynatici.ini`).
-Derleme sırasında 7zr.exe (resmî 7-Zip konsol programı) indirilip exe'nin içine konur; indirilen motor arşivi onunla açılır.
+The program checks the player engine (libmpv-2.dll) in the background **once a week** (GitHub: shinchiro/mpv-winbuild-cmake). If a newer version exists it
+downloads it and uses it **on the next start of the program** (a loaded DLL cannot be replaced); a short message appears when it is downloaded.
+The current engine lives in `%APPDATA%\MedyaOynatici\engine` (portable: `MedyaOynatici-Veri\engine`). If the updated engine cannot open the video
+window at startup, it is deleted on the next start and the built-in engine is used again; that version is not downloaded again.
+To turn it off set `EngineAutoUpdate=0` (installed: `HKCU\Software\MedyaOynatici`, portable: `MedyaOynatici.ini`).
+During the build 7zr.exe (the official 7-Zip console tool) is downloaded and embedded in the exe; the engine archive is unpacked with it.
 
-## Kontrol çubuğu
+## Control bar
 
-Üstte tam genişlikte ilerleme çubuğu; altında solda **altyazı**, **keskinlik** ve **bilgi** butonları ile süre, ortada önceki / oynat / sonraki,
-en sağda ses. Ses kapatılınca hoparlörün yanındaki çarpı ve ses çubuğu yumuşak bir kırmızıya döner. Ses en fazla %100'dür.
+A full-width seek bar at the top; below it, on the left the **subtitle**, **sharpen** and **info** buttons with the time, in the middle previous / play / next,
+on the far right volume. When muted, the cross next to the speaker and the volume bar turn a soft red. Volume is at most 100%.
 
-## Kısayollar
+## Shortcuts
 
-| İşlem | Tuş / fare |
+| Action | Key / mouse |
 |---|---|
-| Oynat / duraklat | Boşluk, P, oynat butonu |
-| İleri / geri sar | Sol / Sağ = 5 sn, Shift = 1 sn (tam), Ctrl = 30 sn, Home = başa (Page Up / Page Down boş) |
-| Ses | Yukarı / Aşağı, fare tekerleği, M = sessiz |
-| Önceki / sonraki video | **B / N** (klasördeki diğer videolar sıraya alınır) |
-| Tam ekran | çift tıklama, F, F11, Enter; Esc çıkar. Çubuk fare durunca gizlenir |
-| Altyazı | Çubuktaki CC butonu: **tıklayınca altyazı açılır / kapanır**, **sağ tık** parçalar menüsünü açar (seçili olan işaretli; altında **Altyazı indir**). Altyazı dosyası açmak için dosyayı pencereye sürükleyin; ana menüde (sağ tık > Altyazı) "dosyadan aç" de durur. V göster/gizle, J sonraki parça, F2 / F3 = 250 ms erken / geç, D = indir |
-| Keskinleştirme / HDR | S = aç / kapat. Çubuktaki odak simgeli buton: aç / kapat ve **güç** (%5 - %200); aynı pencerenin altında **Pozlama** (HDR parlaklığı) ayarı |
-| Medya bilgisi | I ya da çubuktaki (i) butonu: çözünürlük, uzantı, fps, kodekler, ses kanalları (stereo / 5.1 / 7.1) |
-| Video boyutu | ğ küçült, ü büyüt (diğer klavyelerde `-` ve `+`), Ctrl+0 sıfırla |
-| Döndür | R sağa, Shift+R sola |
-| Ses parçası / gecikme | A sonraki parça, Ctrl+Yukarı / Ctrl+Aşağı |
-| Hız | `[` yavaş, `]` hızlı, Backspace = 1x |
-| Kare kare | `.` ileri, `,` geri |
-| Aç / ekran görüntüsü / her zaman üstte | O, Ctrl+S, T |
-| Altyazı ve OSD ayarları | F4 ya da sağ tık menüsü |
+| Play / pause | Space, P, play button |
+| Seek forward / back | Left / Right = 5 s, Shift = 1 s (exact), Ctrl = 30 s, Home = start (Page Up / Page Down slow) |
+| Volume | Up / Down, mouse wheel, M = mute |
+| Previous / next video | **B / N** (other videos in the folder are queued) |
+| Full screen | double-click, F, F11, Enter; Esc leaves. The bar hides when the mouse stops |
+| Subtitles | CC button on the bar: **click toggles subtitles on / off**, **right-click** opens the track menu (the selected one is ticked; below it **Download subtitles**). To open a subtitle file, drag it onto the window; the main menu (right-click > Subtitles) also has "open from file". V show/hide, J next track, F2 / F3 = 250 ms earlier / later, D = download |
+| Sharpen / HDR | S = on / off. The button with the focus icon on the bar: on / off and **strength** (5% - 200%); below it in the same window is the **Exposure** (HDR brightness) setting |
+| Media info | I or the (i) button on the bar: resolution, extension, fps, codecs, audio channels (stereo / 5.1 / 7.1) |
+| Video size | ğ smaller, ü bigger (on other keyboards `-` and `+`), Ctrl+0 reset |
+| Rotate | R right, Shift+R left |
+| Audio track / delay | A next track, Ctrl+Up / Ctrl+Down |
+| Speed | `[` slower, `]` faster, Backspace = 1x |
+| Frame by frame | `.` forward, `,` back |
+| Open / screenshot / always on top | O, Ctrl+S, T |
+| Subtitle and OSD settings | F4 or the right-click menu |
 
-Dosya açmak için videoyu (birden fazla video ya da bir altyazı dosyası da olur) pencereye **sürükleyip bırakın**.
+To open a file, **drag and drop** the video (several videos or a subtitle file also work) onto the window.
 
-## Varsayılan ses ve altyazı dili
+## Default audio and subtitle language
 
-Bir videoda birden fazla ses ya da altyazı parçası varsa sıra **önce Türkçe, sonra İngilizce**dir (`alang` / `slang` = `tr,tur,en,eng`). İkisi de yoksa videonun kendi varsayılan parçası kullanılır. Parçayı yine de CC menüsünden / **A** ve **J** tuşlarıyla değiştirebilirsiniz.
+When a video has more than one audio or subtitle track, the order is **Turkish first, then English** (`alang` / `slang` = `tr,tur,en,eng`). If neither exists the video's own default track is used. You can still change the track from the CC menu or with the **A** and **J** keys.
 
-## Altyazı dosyası ikonları
+## Subtitle file icons
 
-Kurulum `.srt .ass .ssa .sub .vtt .sup .idx` dosyalarına `altyazi.ico` (SRT yazılı) simgesini verir. Dosyaları açan program aynı kalır. "Her zaman bununla aç" seçimi simgeyi ezdiği için kurulum bu seçimi kaldırır ve aynı açma komutunu kendi dosya türüne taşır (Store uygulamalarında Not Defteri). Kaldırınca eski kayıtlar geri konur.
+The installer gives `.srt .ass .ssa .sub .vtt .sup .idx` files the `altyazi.ico` (SRT) icon. The program that opens them stays the same. Because "Always open with" overrides the icon, the installer removes that choice and moves the same open command to its own file type (Notepad for Store apps). Uninstalling restores the old entries.
 
-## Pozlama (HDR içerik)
+## Exposure (HDR content)
 
-HDR videolar SDR ekranda otomatik olarak SDR'ye çevrilir (tone mapping). Keskinleştir butonunun penceresinin altındaki **Pozlama** kutucuğu ve **Parlaklık** kaydırıcısı (0 - 400 nit) bu çevrimin parlaklığını ayarlar: kutucuk kapalıyken oynatıcı kendi değerini kullanır, kaydırıcıyı oynatınca kutucuk kendiliğinden açılır. Değer ekranınızın tepe parlaklığı gibi çalışır: **düştükçe görüntü aydınlanır**, yükseldikçe kararır (motor en az 10 nit kabul eder, kaydırıcının 0 ucu 10 nit olarak uygulanır). Sol alttaki soluk yuvarlak ok simgesi ayarı kapatıp başlangıç değerine (200 nit) döndürür. Ayarlar `HdrOn` ve `HdrNits` olarak kaydedilir; SDR videoları etkilemez.
+HDR videos are converted to SDR on an SDR screen automatically (tone mapping). The **Exposure** box and **Brightness** slider (0 - 400 nits) below the sharpen button's window set the brightness of that conversion: when the box is off the player uses its own value, moving the slider turns the box on by itself. The value behaves like your screen's peak brightness: **the lower it is the brighter the picture**, the higher the darker (the engine accepts at least 10 nits; the 0 end of the slider applies 10 nits). The faint round arrow icon at the bottom left turns the setting off and returns to the default (200 nits). Saved as `HdrOn` and `HdrNits`; SDR videos are not affected.
 
-Video oynarken kaydırıcılar takılmasın diye pozlama ve keskinleştirme değişiklikleri motora arka planda (asenkron) ve en çok saniyede ~5 kez gönderilir; kaydırıcı bırakıldığında son değer mutlaka uygulanır.
+So that sliders do not stutter while a video plays, exposure and sharpen changes are sent to the engine in the background (asynchronously) and at most ~5 times a second; the last value is always applied when the slider is released.
 
-## Ses parçası butonu
+## Audio track button
 
-Altyazı butonunun yanındaki konuşan kafa simgeli buton, videodaki ses parçalarını listeler (çalan işaretli). Butona tekrar tıklayınca menü kapanır. A tuşu parçaları sırayla değiştirmeye devam eder.
+The talking-head button next to the subtitle button lists the audio tracks in the video (the playing one is ticked). Clicking it again closes the menu. The A key keeps cycling through tracks.
 
-## Altyazı indirme (OpenSubtitles.com)
+## Subtitle download (OpenSubtitles.com / TürkçeAltyazı)
 
-CC butonu > **Altyazı indir**, sağ tık > Altyazı > Altyazı indir ya da **D**. Pencere açılınca dosya adından bir arama metni çıkarılır ve
-arama kendiliğinden başlar: önce dosyanın kendisiyle (hash) birebir eşleşenler, sonra adına göre bulunanlar. Varsayılan dil yalnızca **Türkçe**;
-"Diller" butonundan başkaları eklenebilir. İndirilen altyazı videonun yanına `Video.tr.srt` adıyla kaydedilir ve hemen yüklenir.
-Kullanıcı yalnızca OpenSubtitles.com **kullanıcı adı ve şifresiyle** giriş yapar (şifre Windows hesabınıza bağlı olarak şifreli saklanır).
+The **source** button in the window switches between two sources: **OpenSubtitles.com** and **turkcealtyazi.org**.
+With TürkçeAltyazı selected, type the film or series name (or paste the page link / IMDb id `tt...`), double-click the film or series in the results,
+pick the episode and the subtitle. The downloaded file is saved next to the video and loaded immediately. If the site rejects the program with bot
+protection, the **Open in browser** button opens the page in your browser.
 
-**API anahtarı:** OpenSubtitles.com her program için bir API anahtarı ister. Anahtarı ya giriş penceresindeki "API anahtarı" alanına yazın
-(ücretsiz: https://www.opensubtitles.com/consumers > New consumer) ya da `build.bat`'ın yanındaki `opensubtitles-anahtar.txt` dosyasına tek satır olarak yazıp
-yeniden derleyin; o zaman anahtar exe'nin içine girer ve kullanıcıdan hiç istenmez.
+CC button > **Download subtitles**, right-click > Subtitles > Download subtitles or **D**. When the window opens a search text is taken from the file name and
+the search starts by itself: first exact matches for the file itself (hash), then matches by name. The default language is **Turkish** only;
+others can be added from the "Languages" button. The downloaded subtitle is saved next to the video as `Video.tr.srt` and loaded right away.
+The user only signs in with their OpenSubtitles.com **username and password** (the password is stored encrypted, tied to your Windows account).
 
-## Stil
+**API key:** OpenSubtitles.com requires an API key for each program. Enter the key in the "API key" field of the sign-in window
+(free: https://www.opensubtitles.com/consumers > New consumer) or write it as a single line into `opensubtitles-anahtar.txt` next to `build.bat` and
+rebuild; then the key is embedded in the exe and the user is never asked for it.
 
-Sağ tık > Stil: **Windows 11** (dolgulu Fluent ikonlar, yuvarlak oynat butonu, halkalı slider'lar, yuvarlak köşeli ve ikonlu sağ tık menüsü,
-Segoe UI Variable) ya da **Windows 10** (ince MDL2 ikonları, 2 px çizgi + dikdörtgen tutamaklı native slider'lar, köşeli ve sade menüler).
-Varsayılan olarak Windows sürümünüze uyar. Vurgu rengi Windows'tan okunur ve değişirse anında uygulanır.
+## Style
 
-## Notlar
+Right-click > Style: **Windows 11** (filled Fluent icons, round play button, ring sliders, rounded icon right-click menu,
+Segoe UI Variable) or **Windows 10** (thin MDL2 icons, 2 px lines + rectangular-handle native sliders, square plain menus).
+By default it follows your Windows version. The accent colour is read from Windows and applied instantly when it changes.
 
-- Motor kaynak kodda yoktur; `libmpv-2.dll` derleme sırasında github.com/shinchiro/mpv-winbuild-cmake adresinden indirilir (mpv ve FFmpeg derlemeleri, GPL/LGPL).
-  Bu projenin kendi kodu **PolyForm Noncommercial License 1.0.0** ile lisanslıdır (bkz. [LICENSE](LICENSE)).
-- Günlükler: kurulu sürümde `%APPDATA%\MedyaOynatici`, portable sürümde `MedyaOynatici-Veri` klasörü (`app.log`, `mpv.log`, `errors.log`).
-- Eski "Video Player Dark" ayarları ilk açılışta otomatik olarak alınır; kurulum eski kaydı da temizler.
-- Microsoft, mpv ya da OpenSubtitles ile bağlantısı olmayan bağımsız, açık kaynak bir projedir.
+## Notes
 
-## Explorer küçük resimleri (Icaros)
+- The engine is not part of the source; `libmpv-2.dll` is downloaded during the build from github.com/shinchiro/mpv-winbuild-cmake (mpv and FFmpeg builds, GPL/LGPL).
+  This project's own code is licensed under the **PolyForm Noncommercial License 1.0.0** (see [LICENSE](LICENSE)).
+- Logs: `%APPDATA%\MedyaOynatici` in the installed version, the `MedyaOynatici-Veri` folder in the portable one (`app.log`, `mpv.log`, `errors.log`).
+- Old "Video Player Dark" settings are picked up automatically on first start; the installer cleans the old registry entry too.
+- An independent, open-source project not affiliated with Microsoft, mpv or OpenSubtitles.
 
-Windows, mkv gibi biçimler için küçük resim üretemez. Programın içinde Icaros'un küçük resim sağlayıcısı var (`redist\Icaros`, değiştirilmemiş 64 bit dosyalar ve lisansları; bkz. `redist\README.txt`). `build.ps1` bunu kurulum paketine koyar. Kurulumda "küçük resimler" kutusu işaretliyse dosyalar `<program klasörü>\Icaros\64-bit` altına kopyalanır ve `regsvr32 /s` ile kaydedilir; ayrı bir "Uygulamalar ve özellikler" kaydı yoktur. Kullanıcının kendi Icaros'u (K-Lite dahil) varsa ona dokunulmaz, o kullanılır. Program kaldırılırken `regsvr32 /u /s` ile kayıt silinir ve klasör kaldırılır.
+## Explorer thumbnails (Icaros)
 
-## Lisans
+Windows cannot produce thumbnails for formats such as mkv. The program contains Icaros's thumbnail provider (`redist\Icaros`, unmodified 64-bit files and their licences; see `redist\README.txt`). `build.ps1` puts it into the setup. If "thumbnails" is ticked in the setup, the files are copied to `<program folder>\Icaros\64-bit` and registered with `regsvr32 /s`; there is no separate "Apps & features" entry. If the user already has their own Icaros (K-Lite included) it is left alone and used. On uninstall the registration is removed with `regsvr32 /u /s` and the folder is deleted.
 
-Bu proje **PolyForm Noncommercial License 1.0.0** ile lisanslıdır — bkz. [LICENSE](LICENSE) veya <https://polyformproject.org/licenses/noncommercial/1.0.0>.
+## License
 
-- **İzin verilen:** kişisel ve diğer ticari olmayan kullanım (inceleme, hobi projeleri, özel eğlence, araştırma, ticari olmayan kuruluşlar).
-- **Yasak:** ticari kullanım, ticari dağıtım ve programın satılması.
+This project is licensed under the **PolyForm Noncommercial License 1.0.0** — see [LICENSE](LICENSE) or <https://polyformproject.org/licenses/noncommercial/1.0.0>.
 
-Copyright (c) 2026 mudoss. Ticari lisans için yazarla iletişime geçin.
+- **Allowed:** personal and other non-commercial use (study, hobby projects, private entertainment, research, non-commercial organizations).
+- **Not allowed:** commercial use, commercial distribution, or selling the software.
+
+Copyright (c) 2026 mudoss. For commercial licensing, contact the author.
