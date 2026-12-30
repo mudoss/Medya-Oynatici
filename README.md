@@ -82,7 +82,7 @@ Bir videoda birden fazla ses ya da altyazı parçası varsa sıra **önce Türk�
 
 ## Altyazı dosyası ikonları
 
-Kurulum `.srt .ass .ssa .sub .vtt .sup .idx` dosyalarına `altyazi.ico` ikonunu verir (programı değiştirmez, yalnızca ikon). Windows ikonu önce dosya türünün kayıtlı programından aldığı için kurulum ikonu hem genel kayda hem de o uzantıyı şu an yöneten kayda yazar; eski ikon kaydedilir ve kaldırırken geri konur.
+Kurulum `.srt .ass .ssa .sub .vtt .sup .idx` dosyalarına `altyazi.ico` (SRT yazılı) simgesini verir. Dosyaları açan program aynı kalır. "Her zaman bununla aç" seçimi simgeyi ezdiği için kurulum bu seçimi kaldırır ve aynı açma komutunu kendi dosya türüne taşır (Store uygulamalarında Not Defteri). Kaldırınca eski kayıtlar geri konur.
 
 ## Pozlama (HDR içerik)
 

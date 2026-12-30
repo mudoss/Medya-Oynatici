@@ -57,6 +57,29 @@ function New-AppIcon([string]$path, [bool]$subtitle = $false) {
     $g.FillRectangle($track, 40, 188, 176, 8)
     $g.FillRectangle($play, 40, 188, 84, 8)
     $g.Dispose()
+    # In the large views Explorer shows video thumbnails wide, low and resting on the bottom edge. The subtitle icon takes the
+    # same shape there (64 px and up); the small sizes keep the fuller drawing, which stays readable.
+    $wide = $null
+    if ($subtitle) {
+        $wide = New-Object System.Drawing.Bitmap 256, 256
+        $wg = [System.Drawing.Graphics]::FromImage($wide)
+        $wg.SmoothingMode = 'AntiAlias'
+        $wg.Clear([System.Drawing.Color]::Transparent)
+        $wg.FillRectangle($frame, 8, 114, 240, 134)
+        $wg.DrawRectangle($edge, 8, 114, 240, 134)
+        $wg.FillRectangle($screen, 20, 126, 216, 94)
+        $ws = [Math]::Min(150 / $pb.Width, 62 / $pb.Height)
+        $wp = New-Object System.Drawing.Drawing2D.GraphicsPath
+        $wp.AddString('SRT', $ff, [int][System.Drawing.FontStyle]::Bold, [single](100 * $ws), (New-Object System.Drawing.PointF 0, 0), $sf)
+        $r = $wp.GetBounds()
+        $wm = New-Object System.Drawing.Drawing2D.Matrix
+        $wm.Translate([single](128 - ($r.X + $r.Width / 2)), [single](173 - ($r.Y + $r.Height / 2)))
+        $wp.Transform($wm)
+        $wg.FillPath($text, $wp)
+        $wg.FillRectangle($track, 24, 230, 208, 8)
+        $wg.FillRectangle($play, 24, 230, 96, 8)
+        $wg.Dispose()
+    }
     # one .ico with several sizes (16 - 256 px): Explorer picks the one that fits (list view, small / large icons), so it never shows a blurry or empty icon
     $sizes = 16, 24, 32, 48, 64, 128, 256
     $pngs = @()
@@ -67,7 +90,8 @@ function New-AppIcon([string]$path, [bool]$subtitle = $false) {
         $sg.SmoothingMode = 'AntiAlias'
         $sg.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
         $sg.Clear([System.Drawing.Color]::Transparent)
-        $sg.DrawImage($bmp, 0, 0, $sz, $sz)
+        $from = if ($wide -and $sz -ge 64) { $wide } else { $bmp }
+        $sg.DrawImage($from, 0, 0, $sz, $sz)
         $sg.Dispose()
         $ms = New-Object System.IO.MemoryStream
         $small.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
@@ -87,6 +111,7 @@ function New-AppIcon([string]$path, [bool]$subtitle = $false) {
     }
     foreach ($png in $pngs) { $bw.Write($png) }
     $bw.Close(); $bmp.Dispose()
+    if ($wide) { $wide.Dispose() }
 }
 
 # The player engine is libmpv (the library of the mpv player). It is not part of the source: it is downloaded

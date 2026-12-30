@@ -400,70 +400,117 @@ namespace MedyaOynaticiSetup
             catch { return null; }
         }
 
-        /// <summary>The ProgIds that decide the icon of an extension: the user's choice and the class default (HKCU, then HKLM).</summary>
-        static List<string> ControllingProgIds(string ext)
-        {
-            List<string> ids = new List<string>();
-            string[] found = {
-                ReadValue(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\" + ext + @"\UserChoice", "ProgId"),
-                DefaultValue(Registry.CurrentUser, @"Software\Classes\" + ext),
-                DefaultValue(Registry.LocalMachine, @"SOFTWARE\Classes\" + ext)
-            };
-            foreach (string id in found)
-            {
-                if (string.IsNullOrEmpty(id)) continue;
-                if (id.StartsWith(@"Applications\", StringComparison.OrdinalIgnoreCase)) continue;   // an exe's own icon: not touched
-                if (!ids.Contains(id)) ids.Add(id);
-            }
-            return ids;
-        }
-
         static string ReadValue(RegistryKey root, string path, string name)
         {
             try { using (RegistryKey k = root.OpenSubKey(path)) return k == null ? null : k.GetValue(name) as string; }
             catch { return null; }
         }
 
+        // Each subtitle extension gets a ProgId of its own: our icon plus the open command of the program that opened it before,
+        // so only the icon changes. A choice made with "Always open with" outranks every icon setting, so that choice is removed
+        // and the extension points to our ProgId instead.
+        const string SubProgId = "MedyaOynatici.Sub";
+        const string SubBackupKey = @"SOFTWARE\MedyaOynatici-SubBackup";
+        const string FileExtsKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\";
+
         static void RegisterSubtitleIcons(string dir)
         {
+            RestoreOldIconOverrides();   // earlier versions changed the icon of other programs' ProgIds
             string ico = Path.Combine(dir, SubIconName);
             if (!File.Exists(ico)) return;
-            string value = IconValue(ico);
             foreach (string e in SubExts)
             {
-                try { SetDefault(Registry.LocalMachine, @"SOFTWARE\Classes\SystemFileAssociations\" + e + @"\DefaultIcon", value); }
-                catch { }
-                foreach (string id in ControllingProgIds(e))
+                try
                 {
-                    try
+                    string id = SubProgId + e;
+                    string choice = ReadValue(Registry.CurrentUser, FileExtsKey + e + @"\UserChoice", "ProgId");
+                    string user = DefaultValue(Registry.CurrentUser, @"Software\Classes\" + e);
+                    string machine = DefaultValue(Registry.LocalMachine, @"SOFTWARE\Classes\" + e);
+                    string previous = !string.IsNullOrEmpty(choice) ? choice : !string.IsNullOrEmpty(user) ? user : machine;
+
+                    string command = null;
+                    if (!string.IsNullOrEmpty(previous)) command = ClassesValue(previous + @"\shell\open\command");
+                    // no classic command (Store app, or nothing registered): Notepad, for the text formats
+                    if (string.IsNullOrEmpty(command) && e != ".sup" && e != ".idx")
+                        command = "\"" + Path.Combine(Environment.SystemDirectory, "notepad.exe") + "\" \"%1\"";
+
+                    using (RegistryKey b = Registry.LocalMachine.CreateSubKey(SubBackupKey + @"\" + e))
                     {
-                        OverrideProgIdIcon(Registry.LocalMachine, "HKLM", @"SOFTWARE\Classes\", e, id, value);
-                        OverrideProgIdIcon(Registry.CurrentUser, "HKCU", @"Software\Classes\", e, id, value);
+                        // the first install's values are the ones to give back: an update does not overwrite them
+                        if (b.GetValue("Saved") == null)
+                        {
+                            b.SetValue("Saved", 1, RegistryValueKind.DWord);
+                            if (choice != null && choice != id) b.SetValue("Choice", choice);
+                            if (user != null && user != id) b.SetValue("User", user);
+                            if (machine != null && machine != id) b.SetValue("Machine", machine);
+                        }
                     }
-                    catch { }
+
+                    SetDefault(Registry.LocalMachine, @"SOFTWARE\Classes\" + id, e.Substring(1).ToUpperInvariant() + T(" altyazı dosyası", " subtitle file"));
+                    SetDefault(Registry.LocalMachine, @"SOFTWARE\Classes\" + id + @"\DefaultIcon", IconValue(ico));
+                    if (!string.IsNullOrEmpty(command))
+                        SetDefault(Registry.LocalMachine, @"SOFTWARE\Classes\" + id + @"\shell\open\command", command);
+                    SetDefault(Registry.LocalMachine, @"SOFTWARE\Classes\" + e, id);
+                    SetDefault(Registry.CurrentUser, @"Software\Classes\" + e, id);
+                    SetDefault(Registry.LocalMachine, @"SOFTWARE\Classes\SystemFileAssociations\" + e + @"\DefaultIcon", IconValue(ico));
+
+                    RemoveUserChoice(e);
                 }
+                catch { }
             }
         }
 
-        static void OverrideProgIdIcon(RegistryKey root, string rootName, string classes, string ext, string progId, string value)
+        // Windows puts a "deny set value" rule on UserChoice, so the .NET delete calls that open the key for writing fail
+        // without a word. RegDeleteKey only needs the parent key.
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] static extern int RegDeleteKeyW(IntPtr root, string subKey);
+
+        static void RemoveUserChoice(string ext)
         {
-            using (RegistryKey pk = root.OpenSubKey(classes + progId))
-                if (pk == null) return;                                   // this hive does not know the ProgId
-            string iconPath = classes + progId + @"\DefaultIcon";
-            string old = DefaultValue(root, iconPath);
-            bool already = old != null && old.IndexOf(SubIconName, StringComparison.OrdinalIgnoreCase) >= 0;
-            if (!already)
-            {
-                using (RegistryKey b = Registry.LocalMachine.CreateSubKey(IconBackupKey + @"\" + ext + "|" + rootName + "|" + progId))
-                {
-                    b.SetValue("HadIcon", old != null ? 1 : 0, RegistryValueKind.DWord);
-                    if (old != null) b.SetValue("Icon", old);
-                }
-            }
-            SetDefault(root, iconPath, value);
+            IntPtr hkcu = new IntPtr(unchecked((int)0x80000001));
+            string key = FileExtsKey + ext + @"\";
+            RegDeleteKeyW(hkcu, key + @"UserChoice");
+            RegDeleteKeyW(hkcu, key + @"UserChoiceLatest\ProgId");   // a key with a child: the child first
+            RegDeleteKeyW(hkcu, key + @"UserChoiceLatest");
         }
 
         static void UnregisterSubtitleIcons()
+        {
+            RestoreOldIconOverrides();
+            foreach (string e in SubExts)
+            {
+                try
+                {
+                    string id = SubProgId + e;
+                    string choice = null, user = null, machine = null;
+                    using (RegistryKey b = Registry.LocalMachine.OpenSubKey(SubBackupKey + @"\" + e))
+                        if (b != null)
+                        {
+                            choice = b.GetValue("Choice") as string;
+                            user = b.GetValue("User") as string;
+                            machine = b.GetValue("Machine") as string;
+                        }
+                    // the removed "Always open with" choice comes back as the user's default for the extension
+                    GiveBack(Registry.CurrentUser, @"Software\Classes\" + e, id, choice ?? user);
+                    GiveBack(Registry.LocalMachine, @"SOFTWARE\Classes\" + e, id, machine);
+                    Registry.LocalMachine.DeleteSubKeyTree(@"SOFTWARE\Classes\" + id, false);
+                }
+                catch { }
+            }
+            try { Registry.LocalMachine.DeleteSubKeyTree(SubBackupKey, false); }
+            catch { }
+        }
+
+        static void GiveBack(RegistryKey root, string path, string ours, string old)
+        {
+            if (DefaultValue(root, path) != ours) return;   // changed by someone since: left alone
+            using (RegistryKey k = root.CreateSubKey(path))
+            {
+                if (old != null) k.SetValue("", old);
+                else k.DeleteValue("", false);
+            }
+        }
+
+        static void RestoreOldIconOverrides()
         {
             foreach (string e in SubExts)
             {

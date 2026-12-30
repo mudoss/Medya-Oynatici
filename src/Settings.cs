@@ -50,6 +50,7 @@ namespace VideoPlayerDark
         public static string OsUser = "";
         public static string OsPassword = "";     // kept encrypted for the current Windows user (DPAPI)
         public static string OsLangs = "tr";      // comma separated language codes to search
+        public static bool SubTurkce;              // subtitle search source: turkcealtyazi.org
 
         // player engine (libmpv) updates
         public static string KeyMap = "";            // keyboard shortcuts the user changed (see Keymap.cs)
@@ -171,6 +172,7 @@ namespace VideoPlayerDark
                 OsPassword = Unprotect(S("OsPassword", ""));
                 OsLangs = S("OsLangs", "tr");
                 if (OsLangs.Trim().Length == 0) OsLangs = "tr";
+                SubTurkce = S("SubTurkce", "0") == "1";
                 KeyMap = S("KeyMap", "");
                 EngineAutoUpdate = B("EngineAutoUpdate", true);
                 EngineLastCheck = S("EngineLastCheck", "");
@@ -212,6 +214,7 @@ namespace VideoPlayerDark
                 v["OsUser"] = OsUser ?? "";
                 v["OsPassword"] = Protect(OsPassword ?? "");
                 v["OsLangs"] = OsLangs ?? "tr";
+                v["SubTurkce"] = SubTurkce ? "1" : "0";
                 v["KeyMap"] = KeyMap ?? "";
                 v["EngineAutoUpdate"] = EngineAutoUpdate ? 1 : 0;
                 v["EngineLastCheck"] = EngineLastCheck ?? "";

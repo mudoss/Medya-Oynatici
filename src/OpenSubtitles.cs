@@ -743,6 +743,9 @@ namespace VideoPlayerDark
         string sourceName;
         string hash;
         bool busy;
+        readonly DarkButton sourceBtn, browserBtn;
+        bool turkce;              // the source: turkcealtyazi.org instead of OpenSubtitles
+        string browserUrl;        // the page "Open in browser" shows
 
         public SubtitleSearchForm(string videoPath, string title, double videoFps, Action<string> load)
         {
@@ -769,6 +772,15 @@ namespace VideoPlayerDark
             langBtn.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             langBtn.Click += delegate { ShowLanguages(); };
             Controls.Add(langBtn);
+
+            sourceBtn = Theme.Btn("", 0, 0, false);
+            sourceBtn.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            sourceBtn.Click += delegate { if (!busy) { Settings.SubTurkce = !turkce; Settings.Save(); UseSource(Settings.SubTurkce); StartSearch(); } };
+            Controls.Add(sourceBtn);
+            browserBtn = Theme.Btn(L.T("Open in browser"), 0, 0, false);
+            browserBtn.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            browserBtn.Click += delegate { OpenInBrowser(); };
+            Controls.Add(browserBtn);
 
             searchBtn = Theme.Btn(L.T("Search"), 0, 0, true);
             searchBtn.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -816,11 +828,12 @@ namespace VideoPlayerDark
 
             UpdateLangButton();
             UpdateAccountButton();
+            UseSource(Settings.SubTurkce);
             UpdateButtons();
             // the search starts by itself with a text taken from the file name (and the file's own hash)
             Shown += delegate
             {
-                if (!OpenSubtitlesApi.LoggedInSettings || !OpenSubtitlesApi.HasKey) { ShowAccount(); UpdateAccountButton(); }
+                if (!turkce && (!OpenSubtitlesApi.LoggedInSettings || !OpenSubtitlesApi.HasKey)) { ShowAccount(); UpdateAccountButton(); }
                 StartSearch();
             };
         }
@@ -831,12 +844,15 @@ namespace VideoPlayerDark
             int w = ClientSize.Width, ht = ClientSize.Height;
             searchBtn.Location = new Point(w - pad - searchBtn.Width, pad);
             langBtn.Location = new Point(searchBtn.Left - Theme.S(8) - langBtn.Width, pad);
-            query.SetBounds(pad, pad + (h - query.Height) / 2, langBtn.Left - Theme.S(8) - pad, query.Height);
+            sourceBtn.Location = new Point(pad, pad);
+            int qx = sourceBtn.Right + Theme.S(8), qr = turkce ? searchBtn.Left : langBtn.Left;
+            query.SetBounds(qx, pad + (h - query.Height) / 2, qr - Theme.S(8) - qx, query.Height);
             list.SetBounds(pad, pad + h + Theme.S(10), w - 2 * pad, ht - (pad + h + Theme.S(10)) - pad - h - Theme.S(12));
             closeBtn.Location = new Point(w - pad - closeBtn.Width, ht - pad - h);
             downloadBtn.Location = new Point(closeBtn.Left - Theme.S(8) - downloadBtn.Width, closeBtn.Top);
             accountBtn.Location = new Point(downloadBtn.Left - Theme.S(8) - accountBtn.Width, closeBtn.Top);
-            status.SetBounds(pad, closeBtn.Top, Math.Max(0, accountBtn.Left - 2 * pad), h);
+            browserBtn.Location = new Point(downloadBtn.Left - Theme.S(8) - browserBtn.Width, closeBtn.Top);
+            status.SetBounds(pad, closeBtn.Top, Math.Max(0, (turkce ? browserBtn.Left : accountBtn.Left) - 2 * pad), h);
         }
 
         void UpdateAccountButton()
@@ -955,6 +971,89 @@ namespace VideoPlayerDark
             accountBtn.Enabled = !busy;
             langBtn.Enabled = !busy;
             downloadBtn.Enabled = !busy && list.SelectedIndex >= 0;
+            sourceBtn.Enabled = !busy;
+        }
+
+        // ---- the second source: turkcealtyazi.org
+
+        void UseSource(bool useTurkce)
+        {
+            turkce = useTurkce;
+            sourceBtn.Text = turkce ? "TürkçeAltyazı" : "OpenSubtitles";
+            sourceBtn.Width = Theme.BtnW(sourceBtn.Text);
+            Text = L.T("Download subtitles") + " - " + (turkce ? "turkcealtyazi.org" : "OpenSubtitles.com");
+            langBtn.Visible = accountBtn.Visible = !turkce;
+            browserBtn.Visible = turkce;
+            results = new List<SubResult>();
+            list.Clear();
+            AcceptButton = searchBtn;
+            Layout2();
+        }
+
+        void OpenInBrowser()
+        {
+            TaEntry e = list.SelectedIndex >= 0 ? list.SelectedRow.Tag as TaEntry : null;
+            string url = e != null ? e.Url : browserUrl ?? TurkceAltyazi.Site;
+            try { System.Diagnostics.Process.Start(url); }
+            catch (Exception ex) { SetStatus(ex.Message); }
+        }
+
+        void ShowEntries(List<TaEntry> found)
+        {
+            list.Clear();
+            list.BeginUpdate();
+            foreach (TaEntry e in found)
+            {
+                string name = e.IsTitle ? e.Title + (e.Release.Length > 0 ? " (" + e.Release + ")" : "") + "  ▸"
+                                        : (e.Release.Length > 0 ? e.Release : e.Title);
+                list.AddRow(new string[] { e.IsTitle ? "" : SubLanguages.Name(e.Language), name,
+                                           e.IsTitle ? "" : e.Downloads.ToString("N0", CultureInfo.CurrentCulture),
+                                           e.IsTitle ? "" : FpsText(e.Fps), e.IsTitle ? "" : FpsText(videoFps) }, e);
+            }
+            list.EndUpdate();
+            if (list.Count > 0) { list.SelectedIndex = 0; list.Focus(); AcceptButton = downloadBtn; }
+            bool titles = found.Count > 0 && found[0].IsTitle;
+            SetStatus(found.Count == 0 ? L.T("Nothing found. Try the original title, or paste the page link or IMDb id (tt...).")
+                      : titles ? L.T("Double-click the film or series.") : L.F("{0} subtitles found. Double-click one to download it.", found.Count));
+        }
+
+        void SearchTurkce(string q, int s, int ep)
+        {
+            browserUrl = q.StartsWith(TurkceAltyazi.Site) ? q : TurkceAltyazi.SearchUrl(q);
+            list.Clear();
+            AcceptButton = searchBtn;
+            SetStatus(L.T("Searching..."));
+            List<TaEntry> found = null;
+            RunAsync(delegate { found = TurkceAltyazi.Search(q, s, ep); },
+                     delegate { ShowEntries(found); },
+                     delegate (string err) { SetStatus(err.Replace("\r\n", " ")); });
+        }
+
+        void DownloadTurkce(TaEntry e)
+        {
+            int s = season, ep = episode;
+            if (e.IsTitle)
+            {
+                browserUrl = e.Url;
+                SetStatus(L.T("Searching..."));
+                List<TaEntry> found = null;
+                RunAsync(delegate { found = TurkceAltyazi.Subtitles(e.Url, s, ep); },
+                         delegate { ShowEntries(found); },
+                         delegate (string err) { SetStatus(err.Replace("\r\n", " ")); });
+                return;
+            }
+            SetStatus(L.T("Downloading..."));
+            byte[] data = null;
+            string name = null;
+            RunAsync(delegate { data = TurkceAltyazi.Download(e, s, ep, out name); },
+            delegate
+            {
+                string saved = Save(data, name, e.Language);
+                if (saved == null) { SetStatus(L.T("The subtitle could not be saved.")); return; }
+                load(saved);
+                SetStatus(L.F("Loaded: {0}", Path.GetFileName(saved)));
+            },
+            delegate (string err) { SetStatus(err.Replace("\r\n", " ")); });
         }
 
         void RunAsync(Action work, Action done, Action<string> fail)
@@ -982,7 +1081,7 @@ namespace VideoPlayerDark
         void StartSearch()
         {
             if (busy) return;
-            if (!OpenSubtitlesApi.HasKey) { SetStatus(L.T("Log in to download subtitles.")); return; }
+            if (!turkce && !OpenSubtitlesApi.HasKey) { SetStatus(L.T("Log in to download subtitles.")); return; }
             string q = query.Text.Trim();
             int s = season, ep = episode;
             int s2, e2;
@@ -990,6 +1089,7 @@ namespace VideoPlayerDark
             string parsed = OpenSubtitlesApi.QueryFromName(q + ".x", out s2, out e2);
             if (s2 > 0) { q = parsed; s = s2; ep = e2; }
             else if (q != OpenSubtitlesApi.QueryFromName(sourceName, out s2, out e2)) { s = 0; ep = 0; }
+            if (turkce) { SearchTurkce(q, s, ep); return; }
             List<string> codes = SubLanguages.Parse(Settings.OsLangs);
             codes.Sort(StringComparer.OrdinalIgnoreCase);
             string langs = string.Join(",", codes.ToArray()).ToLowerInvariant();
@@ -1024,6 +1124,8 @@ namespace VideoPlayerDark
         void StartDownload()
         {
             if (busy || list.SelectedIndex < 0) return;
+            TaEntry ta = list.SelectedRow.Tag as TaEntry;
+            if (ta != null) { DownloadTurkce(ta); return; }
             SubResult r = list.SelectedRow.Tag as SubResult;
             if (r == null) return;
             if (!OpenSubtitlesApi.LoggedInSettings || !OpenSubtitlesApi.HasKey)

@@ -2922,6 +2922,7 @@ namespace VideoPlayerDark
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            KeyGuard.Note(keyData);
             if (mpv != null && HandleKey(keyData)) return true;
             return base.ProcessCmdKey(ref msg, keyData);
         }
